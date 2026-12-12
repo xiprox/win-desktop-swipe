@@ -1,0 +1,37 @@
+[package]
+name = "swipe-engine"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# Finds each patch site in twinui.pcshell.dll by instruction shape.
+iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "instr_info"] }
+# Reads the public symbols of Microsoft's PDB for twinui.pcshell.dll.
+pdb = "0.8"
+# Reads Logitech mice's HID++ reports, for buttons Logi Options+ keeps from Windows. The
+# windows-native backend is pure Rust, with no C library to build.
+hidapi = { version = "2", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(windows)'.dependencies]
+# 0.62 is the version GPUI uses, so both share one build.
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Media",
+    "Win32_Networking_WinHttp",
+    "Win32_Security",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_Pointer",
+    "Win32_UI_WindowsAndMessaging",
+] }

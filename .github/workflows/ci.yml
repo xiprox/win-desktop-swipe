@@ -1,0 +1,29 @@
+name: CI
+
+# Docs and mockups don't change what builds, so a push of only those skips CI.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "design/**"
+      - "**/*.md"
+  pull_request:
+    paths-ignore:
+      - "design/**"
+      - "**/*.md"
+
+# A newer push to the same branch or pull request makes an unfinished run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # One build in the dev profile compiles every crate, the app, and the examples, and runs
+      # every test. The release build is release.yml's, which runs when a version ships.
+      - run: cargo test --workspace

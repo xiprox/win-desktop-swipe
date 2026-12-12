@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Two desktops mid-swipe, cut off by the tile's edges: the one you're leaving (light) slides
+       out, and the one you're swiping to (orange) slides in, with the gap Windows shows between
+       desktops. -->
+  <defs>
+    <clipPath id="tile"><rect x="18" y="18" width="220" height="220" rx="50"/></clipPath>
+  </defs>
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="#1b1c1e"/>
+  <g clip-path="url(#tile)">
+    <rect x="-60" y="68" width="166" height="120" rx="16" fill="#ecebe9"/>
+    <rect x="122" y="68" width="166" height="120" rx="16" fill="#ff5a1f"/>
+  </g>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="none" stroke="#3a3c41" stroke-width="4"/>
+</svg>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Desktop Swipe mockups 3</title>
+<style>
+  body { margin: 0; padding: 28px; background: #5d6066; font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+  h2 { font: 600 12px "Segoe UI"; color: #f1f1f1; margin: 0 0 10px; }
+  .wrap { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 14px; }
+  .win { width: 420px; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.4); }
+  .num { font-family: "Cascadia Mono", "Consolas", monospace; font-variant-numeric: tabular-nums; }
+  .bar { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 20px; font-size: 12px; }
+  .bar .x { width: 36px; text-align: center; font-size: 13px; }
+  .sec { padding: 18px 20px; }
+  .k { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 10px; }
+  .rec { height: 42px; border-radius: 6px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 12px; font-size: 14px; }
+  .rec .v { flex: 1; font-weight: 500; }
+  .rec .b { height: 30px; padding: 0 12px; border-radius: 4px; display: flex; align-items: center; gap: 7px; font-size: 12px; }
+  .rec .dot { width: 7px; height: 7px; border-radius: 50%; background: #ff5a1f; }
+  .note { font-size: 12px; margin-top: 9px; }
+  .sp { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .sp .num { font-size: 20px; }
+  .fader { position: relative; height: 34px; }
+  .fader .line { position: absolute; left: 0; right: 0; top: 16px; height: 2px; }
+  .fader .fill { position: absolute; left: 0; width: 58%; top: 16px; height: 2px; }
+  .fader .ticks { position: absolute; left: 0; right: 0; top: 24px; height: 9px; display: flex; justify-content: space-between; }
+  .fader .ticks i { width: 1px; height: 5px; }
+  .fader .ticks i:nth-child(5n+1) { height: 9px; }
+  .fader .cap { position: absolute; left: calc(58% - 7px); top: 3px; width: 14px; height: 28px; border-radius: 3px; background: #ff5a1f; }
+  .fader .cap::after { content: ""; position: absolute; left: 3px; right: 3px; top: 13px; height: 2px; background: rgba(0,0,0,.35); }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; margin-top: 4px; }
+  .opt { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; }
+  .opt b { font-weight: 500; font-size: 14px; display: block; } .opt span { font-size: 12px; }
+  .sw { width: 36px; height: 20px; border-radius: 4px; position: relative; box-sizing: border-box; }
+  .sw::after { content: ""; position: absolute; top: 3.5px; left: 4px; width: 10px; height: 10px; border-radius: 2px; }
+  .sw.on::after { left: 19px; background: #ff5a1f; }
+  .st { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .st i { width: 8px; height: 8px; border-radius: 1px; background: #3ccf6e; }
+
+  /* E: Graphite instrument */
+  .e { background: #1b1c1e; color: #ececeb; }
+  .e .bar { color: #7f8186; } .e .sec + .sec { border-top: 1px solid #2a2b2f; }
+  .e .k, .e .note, .e .opt span, .e .scale { color: #85878c; }
+  .e .rec { background: #131416; border: 1px solid #2d2f33; }
+  .e .rec .b { background: #26282c; color: #dcdcdb; }
+  .e .rec.on { border-color: #ff5a1f; } .e .rec.on .v { color: #ff8a5c; font-weight: 400; }
+  .e .fader .line { background: #3b3d42; } .e .fader .fill { background: #ececeb; } .e .fader .ticks i { background: #45474c; } .e .fader .ticks i:nth-child(5n+1) { background: #6d6f75; }
+  .e .opt + .opt { border-top: 1px solid #26272b; }
+  .e .sw { border: 1.5px solid #55575d; } .e .sw::after { background: #6d6f75; }
+  .e .sw.on { background: #ececeb; border-color: #ececeb; }
+  .e .st { color: #a3a5aa; }
+
+  /* F: Aluminum instrument */
+  .f { background: #dfe2e6; color: #15171a; }
+  .f .bar { color: #6c7178; } .f .sec + .sec { border-top: 1px solid #c9cdd3; }
+  .f .k, .f .note, .f .opt span, .f .scale { color: #6f747b; }
+  .f .rec { background: #eef0f2; border: 1px solid #bfc4cb; }
+  .f .rec .b { background: #15171a; color: #f2f3f4; }
+  .f .rec.on { border-color: #ff5a1f; } .f .rec.on .v { color: #d9480f; font-weight: 400; }
+  .f .fader .line { background: #aeb3ba; } .f .fader .fill { background: #15171a; } .f .fader .ticks i { background: #b4b9c0; } .f .fader .ticks i:nth-child(5n+1) { background: #7d838b; }
+  .f .opt + .opt { border-top: 1px solid #d0d4d9; }
+  .f .sw { border: 1.5px solid #15171a; } .f .sw::after { background: #15171a; }
+  .f .sw.on { background: #15171a; }
+  .f .st { color: #4a4f56; }
+  .e .sw.on::after, .f .sw.on::after { left: 19px; background: #ff5a1f; }
+  .f .st i { background: #2f9e44; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="col">
+    <h2>E · Graphite instrument</h2>
+    <div class="win e">
+      <div class="bar"><span>Desktop Swipe</span><span class="x">✕</span></div>
+      <div class="sec">
+        <div class="k">Hold to swipe</div>
+        <div class="rec"><svg width="12" height="16" viewBox="0 0 12 16"><rect x=".75" y=".75" width="10.5" height="14.5" rx="5.25" fill="none" stroke="#85878c" stroke-width="1.5"/><line x1="6" y1="1" x2="6" y2="6" stroke="#85878c" stroke-width="1.5"/></svg><span class="v">Back button</span><span class="b"><span class="dot"></span>Record</span></div>
+        <div class="note">Hold it and move the mouse. Any mouse button or key works.</div>
+      </div>
+      <div class="sec">
+        <div class="sp"><div class="k" style="margin:0">Speed</div><span class="num">6.00</span></div>
+        <div class="fader"><div class="line"></div><div class="fill"></div><div class="ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="cap"></div></div>
+        <div class="scale"><span>Slow</span><span>Fast</span></div>
+      </div>
+      <div class="sec" style="padding-top:8px;padding-bottom:8px">
+        <div class="opt"><div><b>Up and down too</b><span>Task View and show desktop</span></div><div class="sw"></div></div>
+        <div class="opt"><div><b>Start with Windows</b><span>Waits in the notification area</span></div><div class="sw on"></div></div>
+      </div>
+      <div class="sec" style="padding-top:14px;padding-bottom:14px"><div class="st"><i></i>Explorer patched</div></div>
+    </div>
+    <h2 style="margin-top:6px">While recording</h2>
+    <div class="win e"><div class="sec">
+      <div class="k">Hold to swipe</div>
+      <div class="rec on"><span class="dot"></span><span class="v">Press any mouse button or key</span><span class="b">Cancel</span></div>
+      <div class="note">Esc cancels.</div>
+    </div></div>
+  </div>
+
+  <div class="col">
+    <h2>F · Aluminum instrument</h2>
+    <div class="win f">
+      <div class="bar"><span>Desktop Swipe</span><span class="x">✕</span></div>
+      <div class="sec">
+        <div class="k">Hold to swipe</div>
+        <div class="rec"><svg width="12" height="16" viewBox="0 0 12 16"><rect x=".75" y=".75" width="10.5" height="14.5" rx="5.25" fill="none" stroke="#6f747b" stroke-width="1.5"/><line x1="6" y1="1" x2="6" y2="6" stroke="#6f747b" stroke-width="1.5"/></svg><span class="v">Back button</span><span class="b"><span class="dot"></span>Record</span></div>
+        <div class="note">Hold it and move the mouse. Any mouse button or key works.</div>
+      </div>
+      <div class="sec">
+        <div class="sp"><div class="k" style="margin:0">Speed</div><span class="num">6.00</span></div>
+        <div class="fader"><div class="line"></div><div class="fill"></div><div class="ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="cap"></div></div>
+        <div class="scale"><span>Slow</span><span>Fast</span></div>
+      </div>
+      <div class="sec" style="padding-top:8px;padding-bottom:8px">
+        <div class="opt"><div><b>Up and down too</b><span>Task View and show desktop</span></div><div class="sw"></div></div>
+        <div class="opt"><div><b>Start with Windows</b><span>Waits in the notification area</span></div><div class="sw on"></div></div>
+      </div>
+      <div class="sec" style="padding-top:14px;padding-bottom:14px"><div class="st"><i></i>Explorer patched</div></div>
+    </div>
+    <h2 style="margin-top:6px">While recording</h2>
+    <div class="win f"><div class="sec">
+      <div class="k">Hold to swipe</div>
+      <div class="rec on"><span class="dot"></span><span class="v">Press any mouse button or key</span><span class="b">Cancel</span></div>
+      <div class="note">Esc cancels.</div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

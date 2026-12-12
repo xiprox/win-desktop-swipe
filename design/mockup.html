@@ -1,0 +1,164 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Desktop Swipe mockups</title>
+<style>
+  body { margin: 0; padding: 32px; background: #2a2c31; font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; color: #fff; }
+  h2 { font: 600 13px "Segoe UI Variable Text", "Segoe UI"; color: #9aa0ab; margin: 0 0 12px; letter-spacing: .02em; }
+  .row { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+  .win { width: 440px; border-radius: 12px; overflow: hidden; position: relative; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.07); }
+
+  /* A: Aurora */
+  .aurora { background: #0b0c11; }
+  .aurora .glow { position: absolute; width: 420px; height: 260px; left: 10px; top: -170px; border-radius: 50%;
+    background: #5b6cff; filter: blur(70px); opacity: .55; }
+  .aurora .glow2 { position: absolute; width: 220px; height: 160px; right: -60px; top: -90px; border-radius: 50%;
+    background: #b45cff; filter: blur(60px); opacity: .45; }
+  .aurora .in { position: relative; padding: 0 22px 20px; }
+  .aurora header { height: 52px; display: flex; align-items: center; gap: 10px; }
+  .aurora header .t { font: 600 15px "Segoe UI Variable Display", "Segoe UI"; flex: 1; }
+  .aurora header .x { color: #8b90a0; font-size: 14px; width: 28px; text-align: center; }
+  .aurora .hero { text-align: center; padding: 18px 0 22px; }
+  .aurora .lbl { font-size: 12px; color: #8f95a8; margin-bottom: 12px; }
+  .key { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px 16px; border-radius: 14px;
+    background: linear-gradient(180deg, #262a36, #1a1d26); border: 1px solid rgba(255,255,255,.10); border-bottom: 4px solid #0d0f15;
+    box-shadow: 0 0 0 1px rgba(122,140,255,.25), 0 10px 30px rgba(91,108,255,.25); font: 600 20px "Segoe UI Variable Display", "Segoe UI"; }
+  .aurora .hint { font-size: 12px; color: #6f7588; margin-top: 10px; }
+  .card { background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); border-radius: 14px; }
+  .aurora .speed { padding: 16px 18px 14px; margin-bottom: 10px; }
+  .aurora .speed .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .aurora .speed .n { font: 600 30px "Segoe UI Variable Display", "Segoe UI"; background: linear-gradient(90deg,#7c8cff,#c27dff); -webkit-background-clip: text; color: transparent; }
+  .slider { position: relative; height: 26px; margin-top: 8px; }
+  .slider .tr { position: absolute; left: 0; right: 0; top: 11px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.09); }
+  .slider .fill { position: absolute; left: 0; width: 58%; top: 11px; height: 4px; border-radius: 2px; background: linear-gradient(90deg,#5b6cff,#b45cff);
+    box-shadow: 0 0 14px rgba(140,110,255,.6); }
+  .slider .th { position: absolute; left: calc(58% - 11px); top: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 0 4px rgba(180,92,255,.25), 0 0 18px rgba(160,110,255,.7); }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; color: #646a7c; margin-top: 2px; }
+  .opt { display: flex; align-items: center; gap: 12px; padding: 13px 16px; }
+  .opt + .opt { border-top: 1px solid rgba(255,255,255,.06); }
+  .tile { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-family: "Segoe Fluent Icons"; font-size: 15px; }
+  .opt .tx { flex: 1; } .opt .tx b { font-weight: 500; font-size: 14px; display: block; } .opt .tx span { font-size: 12px; color: #7d8396; }
+  .sw { width: 42px; height: 24px; border-radius: 12px; position: relative; background: rgba(255,255,255,.10); }
+  .sw::after { content: ""; position: absolute; left: 4px; top: 4px; width: 16px; height: 16px; border-radius: 50%; background: #9096a8; }
+  .sw.on { background: linear-gradient(90deg,#5b6cff,#b45cff); box-shadow: 0 0 14px rgba(140,110,255,.45); }
+  .sw.on::after { left: 22px; background: #fff; }
+  .aurora footer { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8f95a8; padding: 16px 4px 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 10px #3ddc84; }
+
+  /* B: Graphite */
+  .graph { background: #121315; padding: 0 26px 24px; }
+  .graph header { height: 52px; display: flex; align-items: center; justify-content: space-between; color: #7a7d84; font-size: 12px; }
+  .graph .big { font: 600 34px/1.1 "Segoe UI Variable Display", "Segoe UI"; letter-spacing: -.01em; margin: 6px 0 4px; }
+  .graph .big em { font-style: normal; color: #b8ff5c; }
+  .graph .sub { font-size: 13px; color: #85888f; margin-bottom: 22px; }
+  .graph .chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px; background: #1c1d21; border: 1px solid #2a2c31; font-size: 14px; }
+  .graph .chip small { color: #b8ff5c; font-size: 12px; }
+  .graph .sec { margin-top: 24px; }
+  .graph .sec .h { display: flex; justify-content: space-between; font-size: 13px; color: #85888f; margin-bottom: 4px; }
+  .graph .sec .h b { color: #fff; font: 600 18px "Segoe UI Variable Display", "Segoe UI"; }
+  .graph .slider .fill { background: #b8ff5c; box-shadow: none; }
+  .graph .slider .th { background: #b8ff5c; box-shadow: 0 0 0 5px rgba(184,255,92,.15); }
+  .graph .pills { display: flex; gap: 8px; margin-top: 24px; }
+  .graph .pill { flex: 1; padding: 12px 14px; border-radius: 12px; background: #1a1b1e; border: 1px solid #26282c; font-size: 13px; }
+  .graph .pill.on { border-color: #b8ff5c; background: rgba(184,255,92,.07); }
+  .graph .pill i { display: block; font-style: normal; font-size: 11px; color: #75787f; margin-top: 2px; }
+  .graph .pill.on i { color: #b8ff5c; }
+  .graph footer { margin-top: 22px; font-size: 12px; color: #75787f; display: flex; align-items: center; gap: 8px; }
+
+  .icons { display: flex; gap: 36px; margin-top: 40px; }
+  .icon { text-align: center; font-size: 12px; color: #9aa0ab; }
+  .icon .sizes { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 8px; padding: 18px; border-radius: 14px; background: #1b1d22; }
+  .icon .light { background: #f3f3f3; }
+</style>
+</head>
+<body>
+<div class="row">
+  <div>
+    <h2>A · Aurora (dark, glow, gradient accent)</h2>
+    <div class="win aurora">
+      <div class="glow"></div><div class="glow2"></div>
+      <div class="in">
+        <header><svg width="20" height="20"><use href="#i1"/></svg><span class="t">Desktop Swipe</span><span class="x">✕</span></header>
+        <div class="hero">
+          <div class="lbl">Hold to swipe</div>
+          <div class="key"><svg width="16" height="22" viewBox="0 0 16 22"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#9fa9ff" stroke-width="1.6"/><line x1="8" y1="1" x2="8" y2="8" stroke="#9fa9ff" stroke-width="1.6"/><rect x="0" y="9" width="3" height="5" rx="1.5" fill="#c9b8ff"/></svg>Back button</div>
+          <div class="hint">Click to change. Any mouse button or key works.</div>
+        </div>
+        <div class="card speed">
+          <div class="top"><span style="font-size:14px;font-weight:500">Speed</span><span class="n">6.0</span></div>
+          <div class="slider"><div class="tr"></div><div class="fill"></div><div class="th"></div></div>
+          <div class="scale"><span>Gentle</span><span>Fast</span></div>
+        </div>
+        <div class="card">
+          <div class="opt"><div class="tile" style="background:rgba(91,108,255,.16);color:#9fa9ff"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l3-3 3 3M5 10l3 3 3-3"/></svg></div><div class="tx"><b>Up and down too</b><span>Task View and show desktop</span></div><div class="sw"></div></div>
+          <div class="opt"><div class="tile" style="background:rgba(180,92,255,.16);color:#d2a3ff"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 2v6"/><path d="M4.5 4.5a5 5 0 1 0 7 0"/></svg></div><div class="tx"><b>Start with Windows</b><span>Waits in the notification area</span></div><div class="sw on"></div></div>
+        </div>
+        <footer><span class="dot"></span>Explorer patched</footer>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <h2>B · Graphite (type-led, one vivid accent)</h2>
+    <div class="win graph">
+      <header><span>Desktop Swipe</span><span>✕</span></header>
+      <div class="big">Hold <em>Back button</em><br>and move the mouse.</div>
+      <div class="sub">Your desktops follow, like four fingers on a touchscreen.</div>
+      <div class="chip">Back button <small>Change</small></div>
+      <div class="sec">
+        <div class="h"><span>Speed</span><b>6.0</b></div>
+        <div class="slider"><div class="tr"></div><div class="fill"></div><div class="th"></div></div>
+      </div>
+      <div class="pills">
+        <div class="pill">Up and down too<i>Off</i></div>
+        <div class="pill on">Start with Windows<i>On</i></div>
+      </div>
+      <footer><span class="dot" style="background:#b8ff5c;box-shadow:none"></span>Explorer patched</footer>
+    </div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d7cff"/><stop offset="1" stop-color="#b45cff"/></linearGradient>
+    <linearGradient id="g1b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3150"/><stop offset="1" stop-color="#1b1f33"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23262f"/><stop offset="1" stop-color="#0f1116"/></linearGradient>
+    <linearGradient id="g2b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b6cff"/><stop offset="1" stop-color="#c06bff"/></linearGradient>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fd0ff"/><stop offset="1" stop-color="#5b5bff"/></linearGradient>
+    <symbol id="i1" viewBox="0 0 256 256">
+      <rect x="18" y="58" width="150" height="128" rx="28" fill="url(#g1b)"/>
+      <rect x="70" y="78" width="168" height="140" rx="32" fill="url(#g1)"/>
+      <path d="M150 116 L122 148 L150 180" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M190 116 L162 148 L190 180" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i2" viewBox="0 0 256 256">
+      <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#g2)"/>
+      <rect x="8.5" y="8.5" width="239" height="239" rx="55.5" fill="none" stroke="#fff" stroke-opacity=".08"/>
+      <rect x="20" y="92" width="44" height="72" rx="12" fill="#fff" fill-opacity=".10"/>
+      <rect x="192" y="92" width="44" height="72" rx="12" fill="#fff" fill-opacity=".10"/>
+      <rect x="76" y="80" width="104" height="96" rx="18" fill="url(#g2b)"/>
+      <path d="M116 108 l-20 20 l20 20 M140 108 l20 20 l-20 20" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i3" viewBox="0 0 256 256">
+      <rect x="20" y="64" width="150" height="128" rx="28" fill="none" stroke="#5b6cff" stroke-opacity=".35" stroke-width="10"/>
+      <rect x="48" y="64" width="150" height="128" rx="28" fill="none" stroke="#5b8bff" stroke-opacity=".6" stroke-width="10"/>
+      <rect x="86" y="64" width="150" height="128" rx="28" fill="url(#g3)"/>
+      <rect x="110" y="88" width="64" height="10" rx="5" fill="#fff" fill-opacity=".85"/>
+      <rect x="110" y="108" width="40" height="10" rx="5" fill="#fff" fill-opacity=".5"/>
+    </symbol>
+  </defs>
+</svg>
+
+<h2 style="margin-top:44px">Icon candidates (256, 48, 32, 16 px; dark and light taskbar)</h2>
+<div class="icons">
+  <div class="icon"><div class="sizes"><svg width="128" height="128"><use href="#i1"/></svg><svg width="48" height="48"><use href="#i1"/></svg><svg width="32" height="32"><use href="#i1"/></svg><svg width="16" height="16"><use href="#i1"/></svg></div>
+    <div class="sizes light"><svg width="32" height="32"><use href="#i1"/></svg><svg width="16" height="16"><use href="#i1"/></svg></div>1 · Stacked desktops</div>
+  <div class="icon"><div class="sizes"><svg width="128" height="128"><use href="#i2"/></svg><svg width="48" height="48"><use href="#i2"/></svg><svg width="32" height="32"><use href="#i2"/></svg><svg width="16" height="16"><use href="#i2"/></svg></div>
+    <div class="sizes light"><svg width="32" height="32"><use href="#i2"/></svg><svg width="16" height="16"><use href="#i2"/></svg></div>2 · Dark tile</div>
+  <div class="icon"><div class="sizes"><svg width="128" height="128"><use href="#i3"/></svg><svg width="48" height="48"><use href="#i3"/></svg><svg width="32" height="32"><use href="#i3"/></svg><svg width="16" height="16"><use href="#i3"/></svg></div>
+    <div class="sizes light"><svg width="32" height="32"><use href="#i3"/></svg><svg width="16" height="16"><use href="#i3"/></svg></div>3 · Motion trail</div>
+</div>
+</body>
+</html>

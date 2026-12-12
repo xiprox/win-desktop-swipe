@@ -1,0 +1,84 @@
+name: Release
+
+# Every push to main updates release-please's release PR (version bump and changelog, from
+# conventional commits). Merging that PR creates the GitHub release, and the build job then
+# builds windows-swipe-fix.exe and attaches it to the release.
+#
+# A pushed tag such as v0.1.0 does the same without release-please: it creates the release for the
+# tag, and the build job attaches to it.
+#
+# Run it by hand (Actions → Release → Run workflow) for a dry run: it builds the exe and keeps it
+# as a workflow artifact, without touching any release.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.rp.outputs.release_created }}
+      tag: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: rp
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  tagged:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Create the release for the tag
+        id: release
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --generate-notes
+
+  build:
+    needs: [release-please, tagged]
+    if: >-
+      always() &&
+      (github.event_name == 'workflow_dispatch' ||
+       needs.release-please.outputs.created == 'true' ||
+       needs.tagged.result == 'success')
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ needs.release-please.outputs.tag || needs.tagged.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      # A release build has no console window (windows_subsystem in src/windows-swipe-fix).
+      - run: cargo build --release -p windows-swipe-fix
+
+      - name: Attach to the release
+        if: github.event_name == 'push'
+        run: gh release upload "$TAG" target/release/windows-swipe-fix.exe --clobber
+
+      - name: Keep the dry run's exe
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-swipe-fix
+          path: target/release/windows-swipe-fix.exe

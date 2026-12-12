@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+# `src/*` makes every folder under src/ a workspace member.
+members = ["src/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+# Debug info keeps panics and crash dumps readable; it costs nothing at run time.
+debug = "line-tables-only"
