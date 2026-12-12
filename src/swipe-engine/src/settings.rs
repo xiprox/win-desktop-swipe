@@ -1,4 +1,4 @@
-//! What the user chose, saved as JSON in `%APPDATA%\Windows Swipe Fix\settings.json`.
+//! What the user chose, saved as JSON in `%APPDATA%\Windows Desktop Swipe\settings.json`.
 
 use std::path::PathBuf;
 
@@ -60,15 +60,24 @@ impl Default for Settings {
 
 impl Settings {
     pub fn path() -> Option<PathBuf> {
-        let appdata = std::env::var_os("APPDATA")?;
-        Some(PathBuf::from(appdata).join(crate::APP_NAME).join("settings.json"))
+        Self::path_for(crate::APP_NAME)
     }
 
-    /// The saved settings, or the defaults when there are none or they don't parse.
+    fn path_for(name: &str) -> Option<PathBuf> {
+        let appdata = std::env::var_os("APPDATA")?;
+        Some(PathBuf::from(appdata).join(name).join("settings.json"))
+    }
+
+    /// The saved settings, under this name or failing that an old one, or the defaults when there
+    /// are none or they don't parse.
     pub fn load() -> Settings {
-        let mut settings = Self::path()
-            .and_then(|p| std::fs::read_to_string(p).ok())
-            .and_then(|text| serde_json::from_str::<Settings>(&text).ok())
+        let read = |name: &str| {
+            Self::path_for(name)
+                .and_then(|p| std::fs::read_to_string(p).ok())
+                .and_then(|text| serde_json::from_str::<Settings>(&text).ok())
+        };
+        let mut settings = read(crate::APP_NAME)
+            .or_else(|| crate::OLD_APP_NAMES.iter().find_map(|name| read(name)))
             .unwrap_or_default();
         settings.speed = clamp_speed(settings.speed);
         settings.allow_vertical = false;

@@ -1,7 +1,7 @@
 //! Renders icons/app.svg into the icons the app ships: app.ico (16 to 256px, PNG entries, the
 //! program's icon and the window's) and tray.png (32px, the notification-area icon), plus
 //! preview.png, every size side by side on dark and light backgrounds.
-//! `cargo run -p windows-swipe-fix --example make_icons`
+//! `cargo run -p win-desktop-swipe --example make_icons`
 
 use std::path::Path;
 

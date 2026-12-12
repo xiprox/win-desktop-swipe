@@ -1,4 +1,4 @@
-//! Gives windows-swipe-fix.exe its icon as resource 1, the icon Explorer shows and the one GPUI loads
+//! Gives win-desktop-swipe.exe its icon as resource 1, the icon Explorer shows and the one GPUI loads
 //! for its window class. GPUI's own resource is a manifest, so the two don't collide.
 
 fn main() {
@@ -9,8 +9,8 @@ fn main() {
     let mut resource = winresource::WindowsResource::new();
     resource
         .set_icon("icons/app.ico")
-        .set("FileDescription", "Windows Swipe Fix")
-        .set("ProductName", "Windows Swipe Fix");
+        .set("FileDescription", "Windows Desktop Swipe")
+        .set("ProductName", "Windows Desktop Swipe");
     resource
         .compile()
         .expect("the icon should compile with the Windows SDK's rc.exe");

@@ -2,4 +2,4 @@
 **/*.rs.bk
 Thumbs.db
 # make_icons' side-by-side check of every size, not an icon the app uses.
-/src/windows-swipe-fix/icons/preview.png
+/src/win-desktop-swipe/icons/preview.png

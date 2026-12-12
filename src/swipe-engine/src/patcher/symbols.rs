@@ -1,6 +1,6 @@
 //! Public symbols for one build of twinui.pcshell.dll, from Microsoft's symbol server.
 //! The PDB is about 30MB, so it's downloaded once per build: the RVAs of the names in
-//! `sites::SYMBOLS` go into `%LOCALAPPDATA%\Windows Swipe Fix\symbols.json`, keyed by the PDB's name,
+//! `sites::SYMBOLS` go into `%LOCALAPPDATA%\Windows Desktop Swipe\symbols.json`, keyed by the PDB's name,
 //! GUID, and age, and the PDB is deleted.
 
 use std::collections::{BTreeMap, HashMap};
@@ -36,10 +36,28 @@ pub fn resolve(cv: &CodeView, progress: &dyn Fn(&str)) -> Result<HashMap<String,
     let cache_path = dir.join("symbols.json");
     let id = format!("{}/{}", cv.pdb_name, cv.key());
     let mut cache = read_cache(&cache_path);
+    let complete = |names: &BTreeMap<String, Option<u32>>| {
+        SYMBOLS.iter().all(|s| names.contains_key(*s))
+    };
     if let Some(names) = cache.get(&id)
-        && SYMBOLS.iter().all(|s| names.contains_key(*s))
+        && complete(names)
     {
         return Ok(found(names));
+    }
+    // A cache under one of the app's old names saves downloading the same PDB again.
+    let old = crate::OLD_APP_NAMES.iter().find_map(|name| {
+        let path = dir.parent()?.join(name).join("symbols.json");
+        read_cache(&path).remove(&id).filter(complete)
+    });
+    if let Some(names) = old {
+        let resolved = found(&names);
+        cache.insert(id, names);
+        if std::fs::create_dir_all(&dir).is_ok()
+            && let Ok(text) = serde_json::to_string_pretty(&cache)
+        {
+            let _ = std::fs::write(&cache_path, text);
+        }
+        return Ok(resolved);
     }
 
     progress("Downloading Explorer's symbols (once per Windows update)…");
@@ -120,7 +138,7 @@ fn download(path: &str, to: &Path) -> Result<(), String> {
     unsafe {
         let session = check(
             WinHttpOpen(
-                &HSTRING::from("WindowsSwipeFix/1.0"),
+                &HSTRING::from("WinDesktopSwipe/1.0"),
                 WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                 PCWSTR::null(),
                 PCWSTR::null(),

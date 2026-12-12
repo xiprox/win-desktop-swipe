@@ -1,15 +1,15 @@
-<h1><img src="src/windows-swipe-fix/icons/app.svg" alt="" width="44" align="top"> Windows Swipe Fix</h1>
+<h1><img src="src/win-desktop-swipe/icons/app.svg" alt="" width="44" align="top"> Windows Desktop Swipe</h1>
 
 macOS-like virtual desktop switching on Windows 11.
 Hold a mouse button or key and move the mouse, and your desktops slide along with it, gradually, the way a swipe on a Mac trackpad moves between Spaces.
 Hold it halfway and both desktops stay live; let go to settle on the nearer one, or flick to switch.
 
-![The Windows Swipe Fix window: the bound button, the Speed fader, the Click shows all desktops and Start with Windows switches, and a green "Explorer patched" line](.github/readme/window.png)
+![The Windows Desktop Swipe window: the bound button, the Speed fader, the Click shows all desktops and Start with Windows switches, and a green "Explorer patched" line](.github/readme/window.png)
 
 ## How it works
 
 Without a touchpad or touchscreen, Windows can only jump between desktops (Ctrl+Win+Arrow).
-Gradual switching exists only as the four-finger touchscreen swipe, so Windows Swipe Fix pretends to be a touchscreen: when you press your button, a fake touchscreen puts four fingers down, and as you move the mouse, the fingers move with it.
+Gradual switching exists only as the four-finger touchscreen swipe, so Windows Desktop Swipe pretends to be a touchscreen: when you press your button, a fake touchscreen puts four fingers down, and as you move the mouse, the fingers move with it.
 The swipe you see is Windows' own, while your cursor stays put.
 
 To make a mouse drive it well:
@@ -21,14 +21,14 @@ To make a mouse drive it well:
 ## What it fixes in Windows
 
 Windows' four-finger swipe is broken for touchscreen users too.
-Windows Swipe Fix patches Explorer in memory to fix it:
+Windows Desktop Swipe patches Explorer in memory to fix it:
 
 - **Every swipe starts a quarter of a second late.**
   Before anything moves, Explorer loads every neighboring desktop's wallpaper through the thumbnail cache, on the same thread that handles your input.
-  Windows Swipe Fix skips the load.
+  Windows Desktop Swipe skips the load.
 - **Every touch event runs an AI hardware check.**
   On every single touch event, Explorer asks whether Click to Do, Windows' AI feature, is allowed on your PC, and never caches the answer: each time, it creates a new DirectX adapter factory, enumerates your GPUs, and reads policies.
-  Windows Swipe Fix skips the check, so touch no longer feeds Click to Do's two-finger press.
+  Windows Desktop Swipe skips the check, so touch no longer feeds Click to Do's two-finger press.
 - **The desktops shrink to 70% while you drag.**
   They stay full size.
 - **The desktops can't keep up with your hand.**
@@ -40,7 +40,7 @@ Windows Swipe Fix patches Explorer in memory to fix it:
 - **Any button or key.**
   Click Record and press it: a mouse button other than the left one, or any key.
 - **Logitech buttons.**
-  Logi Options+ hides buttons like the MX Master's top button from Windows entirely; set the button to "Do nothing" in Options+, and Windows Swipe Fix reads it straight from the mouse.
+  Logi Options+ hides buttons like the MX Master's top button from Windows entirely; set the button to "Do nothing" in Options+, and Windows Desktop Swipe reads it straight from the mouse.
 - **Click for all desktops.**
   A click of the button, without moving, opens Task View, which shows every desktop.
   With that switch off, the click goes to the app under the cursor.
@@ -51,20 +51,20 @@ Windows Swipe Fix patches Explorer in memory to fix it:
 
 ## How to install it
 
-Windows Swipe Fix runs on Windows 11 (x64).
+Windows Desktop Swipe runs on Windows 11 (x64).
 
-1. Download `windows-swipe-fix.exe` from the [latest release](https://github.com/xiprox/windows-swipe-fix/releases/latest).
+1. Download `win-desktop-swipe.exe` from the [latest release](https://github.com/xiprox/win-desktop-swipe/releases/latest).
 2. Run it.
    It isn't signed, so the first time, Windows SmartScreen stops it: click "More info", then "Run anyway".
 3. Click Record, and press the button or key you want to hold.
 
 ## Good to know
 
-- The patches live in Explorer's memory, never on disk, and go away when Explorer restarts; Windows Swipe Fix applies them again, and puts Explorer's code back when you quit.
+- The patches live in Explorer's memory, never on disk, and go away when Explorer restarts; Windows Desktop Swipe applies them again, and puts Explorer's code back when you quit.
 - To find them, it downloads Microsoft's public symbols for `twinui.pcshell.dll` once per Windows update (about 30MB, from `msdl.microsoft.com`), and keeps only the few addresses it needs.
   It checks every byte before writing, and skips any patch that doesn't fit your Windows build; the window's last line says which.
 - Some antivirus tools flag programs that write into another program's memory, which is what the patches do.
-- While a window running as administrator has focus, Windows hides the mouse from Windows Swipe Fix, unless it runs as administrator too.
+- While a window running as administrator has focus, Windows hides the mouse from Windows Desktop Swipe, unless it runs as administrator too.
 
 [NOTES.md](NOTES.md) has the measurements and the details of each patch.
 
@@ -73,10 +73,10 @@ Windows Swipe Fix runs on Windows 11 (x64).
 With stable Rust installed, run this from the repository's root:
 
 ```bash
-cargo run --release -p windows-swipe-fix
+cargo run --release -p win-desktop-swipe
 ```
 
-`src/` holds the Cargo workspace: `windows-swipe-fix` is the app (window and tray), and `swipe-engine` does the work (input hooks, the fake touchscreen, the Explorer patches, and Logitech buttons).
+`src/` holds the Cargo workspace: `win-desktop-swipe` is the app (window and tray), and `swipe-engine` does the work (input hooks, the fake touchscreen, the Explorer patches, and Logitech buttons).
 
 ## License
 

@@ -118,13 +118,13 @@ pub(crate) fn run(shared: Arc<Shared>) {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(raw_input_proc),
             hInstance: instance.map(Into::into).unwrap_or_default(),
-            lpszClassName: w!("WindowsSwipeFixRawInput"),
+            lpszClassName: w!("WinDesktopSwipeRawInput"),
             ..Default::default()
         };
         RegisterClassExW(&class);
         let window = CreateWindowExW(
             WINDOW_EX_STYLE(0),
-            w!("WindowsSwipeFixRawInput"),
+            w!("WinDesktopSwipeRawInput"),
             w!(""),
             WINDOW_STYLE(0),
             0,

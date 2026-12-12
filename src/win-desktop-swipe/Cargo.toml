@@ -1,5 +1,5 @@
 [package]
-name = "windows-swipe-fix"
+name = "win-desktop-swipe"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

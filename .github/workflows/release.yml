@@ -2,7 +2,7 @@ name: Release
 
 # Every push to main updates release-please's release PR (version bump and changelog, from
 # conventional commits). Merging that PR creates the GitHub release, and the build job then
-# builds windows-swipe-fix.exe and attaches it to the release.
+# builds win-desktop-swipe.exe and attaches it to the release.
 #
 # A pushed tag such as v0.1.0 does the same without release-please: it creates the release for the
 # tag, and the build job attaches to it.
@@ -69,16 +69,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
-      # A release build has no console window (windows_subsystem in src/windows-swipe-fix).
-      - run: cargo build --release -p windows-swipe-fix
+      # A release build has no console window (windows_subsystem in src/win-desktop-swipe).
+      - run: cargo build --release -p win-desktop-swipe
 
       - name: Attach to the release
         if: github.event_name == 'push'
-        run: gh release upload "$TAG" target/release/windows-swipe-fix.exe --clobber
+        run: gh release upload "$TAG" target/release/win-desktop-swipe.exe --clobber
 
       - name: Keep the dry run's exe
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: windows-swipe-fix
-          path: target/release/windows-swipe-fix.exe
+          name: win-desktop-swipe
+          path: target/release/win-desktop-swipe.exe

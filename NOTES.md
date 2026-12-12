@@ -1,17 +1,17 @@
-# Windows Swipe Fix: technical notes
+# Windows Desktop Swipe: technical notes
 
 How the swipe works, what in Windows shaped it, and the Explorer patches, as measured on Windows 11 build 26300 (twinui.pcshell.dll 10.0.26100.9974) with one 5120x1440 monitor, 2026-12-12.
 The prototypes behind these numbers were C# test harnesses, kept out of this repository.
 
 ## Decisions
 
-- Stack: Rust with GPUI through `gpui-kit`: `src/swipe-engine` (patcher, hooks, injector, Logitech listener) and `src/windows-swipe-fix` (window, tray).
+- Stack: Rust with GPUI through `gpui-kit`: `src/swipe-engine` (patcher, hooks, injector, Logitech listener) and `src/win-desktop-swipe` (window, tray).
 - Look: "Graphite instrument", dark only, chosen from `design/mockup3.html` (variant E) over a Windows 11 Settings look, a glow-and-gradient look, a warm paper look, and a plain neutral dark one.
   Flat: no gradients or glows; one signal orange (#FF5A1F) for the fader cap, a switch that's on, and recording; Segoe UI Variable Text, Cascadia Mono for the Speed readout; uppercase section labels; rules between sections.
 - Window: custom title bar (drag area and close only); "Hold to swipe" is a recessed shortcut-recorder field showing the binding with a separate Record button (recording: orange outline, pulsing dot, "Press any mouse button or key", Cancel; Esc cancels); Speed is a fader with ticks; "Click shows all desktops" (a click opens Task View with Win+Tab, on by default; off, the click goes on to the app) and "Start with Windows" switches; a status line ("Explorer patched", partly, or not).
 - Up and down (Task View and show desktop) is off and has no switch, because it felt unreliable in use; the engine still supports it (`Settings::allow_vertical`, forced off on load).
-- Name: "Windows Swipe Fix", on purpose: it fixes Windows' own swipe. It lives in `swipe_engine::APP_NAME` (title, tray, Run value, settings folders); the exe is `windows-swipe-fix.exe`.
-- Icon: `src/windows-swipe-fix/icons/app.svg` (graphite tile with two desktops mid-swipe, cut off by its edges: the one being left in light gray, the one being swiped to in orange); `cargo run -p windows-swipe-fix --example make_icons` writes app.ico, tray.png, and preview.png.
+- Name: "Windows Desktop Swipe", plainly what it is; the repository, crate, and exe are `win-desktop-swipe`. The name lives in `swipe_engine::APP_NAME` (title, tray, Run value, settings folders); `OLD_APP_NAMES` lists earlier names ("Windows Swipe Fix", "Desktop Swipe") whose settings, symbol cache, and Run value are carried over.
+- Icon: `src/win-desktop-swipe/icons/app.svg` (graphite tile with two desktops mid-swipe, cut off by its edges: the one being left in light gray, the one being swiped to in orange); `cargo run -p win-desktop-swipe --example make_icons` writes app.ico, tray.png, and preview.png.
 - Tray icon; closing the window closes it to the tray; the tray menu has Open, Start with Windows, and Quit. Quitting puts Explorer's code back.
 - Always on, no option: fingers down on press, no touch dots.
 - Explorer patching is dynamic and best effort per feature (symbols plus instruction shape), never gated on a fixed build number; the status line names what's missing.
@@ -57,7 +57,7 @@ An MX Master 3 over Bluetooth answers with index 9, and its top button (CID 0x00
 
 All live in `twinui.pcshell.dll` inside `explorer.exe`, are written into memory with `WriteProcessMemory`, and are gone when Explorer restarts.
 Each site is resolved from Microsoft's public symbols (PDB from `https://msdl.microsoft.com/download/symbols/<pdb>/<GUID><age>/<pdb>`, GUID and age from the DLL's RSDS debug entry), then the instruction is found by its shape.
-The PDB is downloaded once per build; only the RVAs of the needed names are kept, in `%LOCALAPPDATA%\Windows Swipe Fix\symbols.json`.
+The PDB is downloaded once per build; only the RVAs of the needed names are kept, in `%LOCALAPPDATA%\Windows Desktop Swipe\symbols.json`.
 Before writing, the live bytes must equal the original bytes from the file on disk or the patched bytes; otherwise that feature is skipped.
 
 | Feature | Symbol | Change |
@@ -74,5 +74,5 @@ The remaining ~100-120ms of swipe setup is window creation (including MSCTF), bl
 ## Files
 
 - `src/swipe-engine/`: the engine. `cargo run -p swipe-engine --example selftest -- --keep` fakes clicks and flings (needs two desktops; `--keep` leaves Explorer patched on exit); `--example sites` prints the patch sites found in the local DLL; `--example logitech` probes Logitech mice.
-- `src/windows-swipe-fix/`: the GPUI app. A debug build has a console for the engine's messages; a release build has none.
+- `src/win-desktop-swipe/`: the GPUI app. A debug build has a console for the engine's messages; a release build has none.
 - `design/`: the HTML mockups the look was chosen from.

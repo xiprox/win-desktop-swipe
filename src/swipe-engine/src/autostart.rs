@@ -13,17 +13,41 @@ const VALUE: &str = crate::APP_NAME;
 pub const BACKGROUND_ARG: &str = "--background";
 
 pub fn is_enabled() -> bool {
+    has_value(VALUE)
+}
+
+fn has_value(name: &str) -> bool {
     unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
             &HSTRING::from(RUN),
-            &HSTRING::from(VALUE),
+            &HSTRING::from(name),
             RRF_RT_REG_SZ,
             None,
             None,
             None,
         )
         .is_ok()
+    }
+}
+
+/// Moves a Start with Windows entry made under one of the app's old names to the current name,
+/// pointing at this program.
+pub fn migrate() {
+    for old in crate::OLD_APP_NAMES {
+        if !has_value(old) {
+            continue;
+        }
+        unsafe {
+            let mut key = HKEY::default();
+            if RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(RUN), None, KEY_SET_VALUE, &mut key)
+                .is_ok()
+            {
+                let _ = RegDeleteValueW(key, &HSTRING::from(old));
+                let _ = RegCloseKey(key);
+            }
+        }
+        let _ = set_enabled(true);
     }
 }
 

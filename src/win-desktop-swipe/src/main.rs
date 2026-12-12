@@ -1,4 +1,4 @@
-//! Windows Swipe Fix: hold a mouse button or key and move the mouse to swipe between virtual
+//! Windows Desktop Swipe: hold a mouse button or key and move the mouse to swipe between virtual
 //! desktops, the way four fingers on a touchscreen do. This is the app: the settings window and
 //! the tray icon. The engine crate does the swiping.
 
@@ -120,6 +120,7 @@ fn main() {
         let _ = show.try_send(Command::Show);
     });
 
+    autostart::migrate();
     let settings = Settings::load();
     let events = commands_tx.clone();
     let engine = Engine::start(settings.clone(), move |event| {
@@ -215,7 +216,7 @@ fn show_window(model: &Entity<Model>, cx: &mut App) {
         is_resizable: false,
         is_minimizable: true,
         window_background: WindowBackgroundAppearance::Opaque,
-        app_id: Some("WindowsSwipeFix".into()),
+        app_id: Some("WinDesktopSwipe".into()),
         ..Default::default()
     };
     let m = model.clone();

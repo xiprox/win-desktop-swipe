@@ -18,16 +18,16 @@ impl Instance {
     /// This copy's claim, or `None` after asking the running copy to show its window.
     pub fn acquire() -> Option<Instance> {
         unsafe {
-            let mutex = CreateMutexW(None, true, w!("Local\\WindowsSwipeFix.Instance")).ok()?;
+            let mutex = CreateMutexW(None, true, w!("Local\\WinDesktopSwipe.Instance")).ok()?;
             if GetLastError() == ERROR_ALREADY_EXISTS {
-                if let Ok(event) = OpenEventW(EVENT_MODIFY_STATE, false, w!("Local\\WindowsSwipeFix.Show")) {
+                if let Ok(event) = OpenEventW(EVENT_MODIFY_STATE, false, w!("Local\\WinDesktopSwipe.Show")) {
                     let _ = SetEvent(event);
                     let _ = CloseHandle(event);
                 }
                 let _ = CloseHandle(mutex);
                 return None;
             }
-            let show = CreateEventW(None, false, false, w!("Local\\WindowsSwipeFix.Show")).ok()?;
+            let show = CreateEventW(None, false, false, w!("Local\\WinDesktopSwipe.Show")).ok()?;
             Some(Instance {
                 _mutex: mutex,
                 show,
