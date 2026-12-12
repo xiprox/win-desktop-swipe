@@ -8,36 +8,32 @@ Hold it halfway and both desktops stay live; let go to settle on the nearer one,
 
 ## How it works
 
-Windows already has gradual desktop switching, but only for four fingers on a touchscreen.
-So Windows Swipe Fix pretends to be a touchscreen: when you press your button, a fake touchscreen puts four fingers down, and as you move the mouse, the fingers move with it.
+Without a touchpad or touchscreen, Windows can only jump between desktops (Ctrl+Win+Arrow).
+Gradual switching exists only as the four-finger touchscreen swipe, so Windows Swipe Fix pretends to be a touchscreen: when you press your button, a fake touchscreen puts four fingers down, and as you move the mouse, the fingers move with it.
 The swipe you see is Windows' own, while your cursor stays put.
 
-## What it fixes in Windows along the way
+To make a mouse drive it well:
 
-Windows' touch swipe was never meant for this, and it shows.
+- Windows ignores the first 17 pixels of every swipe and then drops them, so the fake fingers jump past them the moment you press, and the desktops follow from the first pixel.
+- Fingers that start in the middle of the screen run out of room halfway to the next desktop, so a hook in Explorer multiplies the swipe, and one swipe reaches a whole desktop at any Speed.
+- Windows 11 slows the timers of an app whose window is hidden, which made the fingers stutter, so the app opts out of that throttling.
+
+## What it fixes in Windows
+
+Windows' four-finger swipe is broken for touchscreen users too.
 Windows Swipe Fix patches Explorer in memory to fix it:
 
-- **No gradual switching without touch.**
-  Without a touchpad or touchscreen, Windows can only jump between desktops (Ctrl+Win+Arrow); there's no way to drag the next one in.
+- **Every swipe starts a quarter of a second late.**
+  Before anything moves, Explorer loads every neighboring desktop's wallpaper through the thumbnail cache, on the same thread that handles your input.
+  Windows Swipe Fix skips the load.
+- **Every touch event runs an AI hardware check.**
+  On every single touch event, Explorer asks whether Click to Do, Windows' AI feature, is allowed on your PC, and never caches the answer: each time, it creates a new DirectX adapter factory, enumerates your GPUs, and reads policies.
+  Windows Swipe Fix skips the check, so touch no longer feeds Click to Do's two-finger press.
 - **The desktops shrink to 70% while you drag.**
   They stay full size.
 - **The desktops can't keep up with your hand.**
-  Explorer caps how fast they follow at 1.5 screen widths a second; the cap is gone.
-- **Every swipe starts a quarter of a second late.**
-  Before anything moves, Explorer loads every neighboring desktop's wallpaper through the thumbnail cache, on the same thread that handles your input.
-  It skips that load.
-- **Every touch event runs a hardware check.**
-  Explorer asks whether Click to Do is allowed on every touch event, and the answer isn't cached: each time, it creates a new DirectX adapter factory, enumerates your GPUs, and reads policies.
-  It skips the check, so fake touch no longer feeds Click to Do's two-finger press.
-- **The first 17 pixels of every swipe are ignored.**
-  Windows waits for that much movement before it starts the swipe, and then drops it.
-  The fake fingers jump past it the moment you press, so the desktops follow from the first pixel.
-- **One swipe can't reach the next desktop.**
-  Fingers that start in the middle of the screen run out of room halfway to the next desktop.
-  A hook in Explorer multiplies the swipe, so one swipe reaches a whole desktop at any Speed.
-- **Background apps get throttled.**
-  Once its window is hidden or on another desktop, Windows 11 slows an app's timers, and the fake fingers' movement turns choppy.
-  The app opts out of that throttling.
+  Explorer caps how fast they follow at 1.5 screen widths a second.
+  The cap is gone.
 
 ## Everything else
 
