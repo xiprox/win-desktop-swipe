@@ -53,6 +53,7 @@ pub(crate) const WM_APP_BIND: u32 = WM_APP + 2;
 const WM_APP_TAP: u32 = WM_APP + 3;
 /// A Logitech button that Options+ diverts: wParam is its CID, lParam 1 for down and 0 for up.
 pub(crate) const WM_APP_LOGITECH: u32 = WM_APP + 4;
+const WM_APP_TASK_VIEW: u32 = WM_APP + 5;
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
@@ -199,6 +200,7 @@ fn on_thread_message(message: u32, wparam: WPARAM, lparam: LPARAM) {
                 click(trigger, task_view);
             }
         }
+        WM_APP_TASK_VIEW => open_task_view(),
         WM_APP_LOGITECH => {
             with_state(|s| s.on_logitech(wparam.0 as u16, lparam.0 != 0));
         }
@@ -474,17 +476,22 @@ impl State {
         let acts = self.shared.passes_clicks();
         if !self.gesture {
             if acts {
-                post_click();
+                post_message(WM_APP_TAP);
             }
             return;
         }
         self.gesture = false;
         let is_click = self.pressed.elapsed() < CLICK_TIME && self.max_movement <= CLICK_WOBBLE;
-        if is_click {
-            let (trigger, task_view) = (self.settings.trigger, self.settings.click_task_view);
-            self.injector.end_quietly(
-                acts.then(|| Box::new(move || click(trigger, task_view)) as Box<_>),
-            );
+        if is_click && acts && self.settings.click_task_view {
+            // Task View opens at once, and the fingers lift once they've been still long enough
+            // not to read as a flick. Waiting for the lift first added ~100ms (measured with
+            // examples/taskview.rs, 2026-12-12).
+            post_message(WM_APP_TASK_VIEW);
+            self.injector.end_quietly(None);
+        } else if is_click {
+            let trigger = self.settings.trigger;
+            self.injector
+                .end_quietly(acts.then(|| Box::new(move || send_tap(trigger)) as Box<_>));
         } else {
             self.injector.end();
         }
@@ -538,12 +545,13 @@ fn update_key_hook_later() {
     }
 }
 
-/// Runs the click after the hook returns, so the hook isn't inside SendInput.
-fn post_click() {
+/// Sends this thread a message, so what it asks for runs after the hook returns, and the hook
+/// isn't inside SendInput.
+fn post_message(message: u32) {
     unsafe {
         let _ = PostThreadMessageW(
             windows::Win32::System::Threading::GetCurrentThreadId(),
-            WM_APP_TAP,
+            message,
             WPARAM(0),
             LPARAM(0),
         );

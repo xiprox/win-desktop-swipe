@@ -15,6 +15,9 @@ pdb = "0.8"
 # windows-native backend is pure Rust, with no C library to build.
 hidapi = { version = "2", default-features = false, features = ["windows-native"] }
 
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.62", features = ["Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
 [target.'cfg(windows)'.dependencies]
 # 0.62 is the version GPUI uses, so both share one build.
 windows = { version = "0.62", features = [
