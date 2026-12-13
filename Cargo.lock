@@ -6200,7 +6200,7 @@ dependencies = [
 
 [[package]]
 name = "swipe-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hidapi",
  "iced-x86",
@@ -7521,7 +7521,7 @@ dependencies = [
 
 [[package]]
 name = "win-desktop-swipe"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-channel",
  "gpui-kit",
