@@ -7,7 +7,11 @@
 
 mod theme;
 mod tray;
+mod updates;
 mod view;
+
+use std::rc::Rc;
+use std::time::Duration;
 
 use gpui_kit::component::Theme;
 use gpui_kit::*;
@@ -17,12 +21,19 @@ use swipe_engine::settings::{Settings, clamp_speed};
 use swipe_engine::{APP_NAME, Engine, Event, Status};
 
 use crate::tray::Tray;
+use crate::updates::{Install, ReadyToQuit, State as UpdateState, Updates};
 use crate::view::SettingsView;
+
+/// How often the app tries again to install a ready update by itself, while the window is open
+/// or a swipe is under way.
+const QUIET_INSTALL_RETRY: Duration = Duration::from_secs(60);
 
 /// What the tray, a second start of the app, and the engine ask of the app.
 pub enum Command {
     Show,
     ToggleAutostart,
+    /// The tray's update item: install a ready update, or look for one.
+    Update,
     Quit,
     Engine(Event),
 }
@@ -35,6 +46,7 @@ pub struct Model {
     /// The Bind button is waiting for a button or key.
     pub binding: bool,
     pub autostart: bool,
+    pub updates: Entity<Updates>,
     window: Option<AnyWindowHandle>,
     autostart_changed: Option<bool>,
 }
@@ -65,13 +77,27 @@ impl Model {
         cx.notify();
     }
 
+    /// Task Scheduler takes about a second to make or remove the task, so the switch moves at
+    /// once, the work runs off the UI thread, and the switch moves back if it fails.
     pub fn toggle_autostart(&mut self, cx: &mut Context<Self>) {
-        let on = !autostart::is_enabled();
-        if let Err(e) = autostart::set_enabled(on) {
-            eprintln!("couldn't change Start with Windows: {e}");
-        }
-        self.autostart = autostart::is_enabled();
-        self.autostart_changed = Some(self.autostart);
+        let on = !self.autostart;
+        self.set_autostart_shown(on, cx);
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move { autostart::set_enabled(on) })
+                .await;
+            if let Err(e) = result {
+                eprintln!("couldn't change Start with Windows: {e}");
+                this.update(cx, |m, cx| m.set_autostart_shown(!on, cx)).ok();
+            }
+        })
+        .detach();
+    }
+
+    fn set_autostart_shown(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.autostart = on;
+        self.autostart_changed = Some(on);
         cx.notify();
     }
 
@@ -110,6 +136,18 @@ impl Model {
 }
 
 fn main() {
+    // Velopack starts the program with arguments of its own to run its install, update, and
+    // uninstall hooks, and exits after them, so this comes before anything else. A downloaded
+    // update installs only when the app asks, never as a program starts: a second start while
+    // the app runs would otherwise install over the running copy. (read in velopack 1.2.161,
+    // src/app.rs, VelopackApp::run; and plates, src/plates/src/main.rs)
+    velopack::VelopackApp::build()
+        .set_auto_apply_on_startup(false)
+        .on_before_uninstall_fast_callback(|_| {
+            let _ = autostart::set_enabled(false);
+        })
+        .run();
+
     let background = std::env::args().any(|a| a == autostart::BACKGROUND_ARG);
     let Some(instance) = Instance::acquire() else {
         return;
@@ -120,7 +158,7 @@ fn main() {
         let _ = show.try_send(Command::Show);
     });
 
-    autostart::migrate();
+    let starts_with_windows = autostart::migrate();
     let settings = Settings::load();
     let events = commands_tx.clone();
     let engine = Engine::start(settings.clone(), move |event| {
@@ -135,56 +173,135 @@ fn main() {
             // own. (read in plates, src/plates/src/app.rs, open_rack)
             cx.global_mut::<Theme>().tokens.background = transparent_black().into();
 
+            let updates = cx.new(Updates::new);
             let model = cx.new(|_| Model {
                 engine: Some(engine),
                 settings,
                 status: None,
                 binding: false,
-                autostart: autostart::is_enabled(),
+                autostart: starts_with_windows,
+                updates: updates.clone(),
                 window: None,
                 autostart_changed: None,
             });
-            let tray = Tray::new(commands_tx.clone(), model.read(cx).autostart)
-                .inspect_err(|e| eprintln!("couldn't add the tray icon: {e}"))
-                .ok();
+            let (state, version) = {
+                let u = updates.read(cx);
+                (u.state.clone(), u.version.clone())
+            };
+            let tray = Rc::new(
+                Tray::new(commands_tx.clone(), model.read(cx).autostart, (&state, &version))
+                    .inspect_err(|e| eprintln!("couldn't add the tray icon: {e}"))
+                    .ok(),
+            );
             // Without a tray icon there'd be no way back to a closed window, so it opens anyway.
             if !background || tray.is_none() {
                 show_window(&model, cx);
             }
 
+            // Velopack's updater has started and waits for this process to end.
+            let m = model.clone();
+            cx.subscribe(&updates, move |_, _: &ReadyToQuit, cx| quit(&m, cx))
+                .detach();
+            // The tray's update item follows the update's state, and a ready update installs by
+            // itself when nobody is looking.
+            let (m, t) = (model.clone(), tray.clone());
+            cx.observe(&updates, move |updates, cx| {
+                if let Some(tray) = t.as_ref() {
+                    tray.show_update(&updates.read(cx).state);
+                }
+                install_quietly(&m, cx);
+            })
+            .detach();
+            // The tray's check item follows the window's switch. A click on the item checks it
+            // before the app hears of it, so it's set again from the app's state either way.
+            let t = tray.clone();
+            cx.observe(&model, move |model, cx| {
+                let changed = model.update(cx, |m, _| m.autostart_changed.take());
+                if let (Some(on), Some(tray)) = (changed, t.as_ref()) {
+                    tray.show_autostart(on);
+                }
+            })
+            .detach();
+            let m = model.clone();
+            cx.spawn(async move |cx| {
+                loop {
+                    cx.background_executor().timer(QUIET_INSTALL_RETRY).await;
+                    cx.update(|cx| install_quietly(&m, cx));
+                }
+            })
+            .detach();
+
             cx.spawn(async move |cx| {
                 while let Ok(command) = commands.recv().await {
-                    let quit = matches!(command, Command::Quit);
+                    let quit_now = matches!(command, Command::Quit);
                     cx.update(|cx| {
                         match command {
                             Command::Show => show_window(&model, cx),
                             Command::ToggleAutostart => {
                                 model.update(cx, |m, cx| m.toggle_autostart(cx))
                             }
-                            Command::Quit => {
-                                // Dropping the engine unhooks input and puts Explorer's code back.
-                                let engine = model.update(cx, |m, _| m.engine.take());
-                                drop(engine);
-                                cx.quit();
+                            Command::Update => updates.update(cx, |u, cx| {
+                                if u.is_ready() {
+                                    u.install(Install::Restart, cx)
+                                } else {
+                                    u.check(cx)
+                                }
+                            }),
+                            // With an update ready, the updater installs it once the app has
+                            // quit, and the app quits when it hears the updater has started.
+                            Command::Quit if updates.read(cx).is_ready() => {
+                                updates.update(cx, |u, cx| u.install(Install::OnQuit, cx))
                             }
+                            Command::Quit => quit(&model, cx),
                             Command::Engine(event) => {
                                 model.update(cx, |m, cx| m.on_engine(event, cx))
                             }
                         }
-                        // A click on the tray's check item checks it before the app hears of it,
-                        // so the item is set again from what the registry says.
-                        let changed = model.update(cx, |m, _| m.autostart_changed.take());
-                        if let (Some(on), Some(tray)) = (changed, &tray) {
-                            tray.show_autostart(on);
-                        }
                     });
-                    if quit {
+                    if quit_now {
                         break;
                     }
                 }
             })
             .detach();
         });
+}
+
+/// Stops the engine, which unhooks input and puts Explorer's code back, and quits.
+fn quit(model: &Entity<Model>, cx: &mut App) {
+    let engine = model.update(cx, |m, _| m.engine.take());
+    drop(engine);
+    cx.quit();
+}
+
+/// Installs a ready update and restarts in the tray, if nobody would notice: the window is closed
+/// and no swipe is under way. The restart takes about a second.
+fn install_quietly(model: &Entity<Model>, cx: &mut App) {
+    let updates = model.read(cx).updates.clone();
+    if !updates.read(cx).is_ready() {
+        return;
+    }
+    let window_open = model
+        .read(cx)
+        .window
+        .is_some_and(|w| w.update(cx, |_, _, _| ()).is_ok());
+    let swiping = model.read(cx).engine.as_ref().is_some_and(Engine::is_swiping);
+    if !window_open && !swiping {
+        updates.update(cx, |u, cx| u.install(Install::RestartInBackground, cx));
+    }
+}
+
+/// What the window's footer and the tray's item say about updates.
+pub fn update_label(state: &UpdateState, version: &str) -> String {
+    match state {
+        UpdateState::NotInstalled | UpdateState::Idle => format!("Version {version}"),
+        UpdateState::Checking => "Checking for updates…".into(),
+        UpdateState::UpToDate => format!("Version {version} · up to date"),
+        UpdateState::Failed => format!("Version {version} · couldn't check"),
+        UpdateState::Downloading(v) => format!("Downloading {v}…"),
+        UpdateState::Ready(v) => format!("Restart to update to {v}"),
+        UpdateState::Installing => "Updating…".into(),
+    }
 }
 
 /// Brings the window to the front on the virtual desktop showing now, or opens it there.

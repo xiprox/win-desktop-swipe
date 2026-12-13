@@ -435,6 +435,9 @@ impl State {
 
     fn arm(&mut self) {
         self.armed = true;
+        self.shared
+            .armed
+            .store(true, std::sync::atomic::Ordering::Relaxed);
         self.gesture = false;
         unsafe {
             let _ = GetCursorPos(&mut self.frozen);
@@ -473,6 +476,9 @@ impl State {
 
     fn release(&mut self) {
         self.armed = false;
+        self.shared
+            .armed
+            .store(false, std::sync::atomic::Ordering::Relaxed);
         let acts = self.shared.passes_clicks();
         if !self.gesture {
             if acts {

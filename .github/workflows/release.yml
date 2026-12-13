@@ -1,14 +1,15 @@
 name: Release
 
 # Every push to main updates release-please's release PR (version bump and changelog, from
-# conventional commits). Merging that PR creates the GitHub release, and the build job then
-# builds win-desktop-swipe.exe and attaches it to the release.
+# conventional commits). Merging that PR creates the GitHub release, and the package job then
+# builds the app, packs it with Velopack, and attaches the installer and update packages to it.
+# The app updates itself from those packages (src/win-desktop-swipe/src/updates.rs).
 #
 # A pushed tag such as v0.1.0 does the same without release-please: it creates the release for the
-# tag, and the build job attaches to it.
+# tag, and the package job attaches to it.
 #
-# Run it by hand (Actions → Release → Run workflow) for a dry run: it builds the exe and keeps it
-# as a workflow artifact, without touching any release.
+# Run it by hand (Actions → Release → Run workflow) for a dry run: it builds and packs, and keeps
+# the packages as a workflow artifact, without touching any release.
 
 on:
   push:
@@ -20,6 +21,14 @@ permissions:
   contents: write
   pull-requests: write
 
+env:
+  # Keep in step with the velopack crate's version in src/win-desktop-swipe/Cargo.toml.
+  VPK_VERSION: 1.2.161
+  # Velopack's id for the app. Installs update only from packages with the same id.
+  PACK_ID: win-desktop-swipe
+  # The channel is part of every file name, such as win-desktop-swipe-win-x64-Setup.exe.
+  CHANNEL: win-x64
+
 jobs:
   release-please:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -27,6 +36,7 @@ jobs:
     outputs:
       created: ${{ steps.rp.outputs.release_created }}
       tag: ${{ steps.rp.outputs.tag_name }}
+      version: ${{ steps.rp.outputs.version }}
     steps:
       - uses: googleapis/release-please-action@v4
         id: rp
@@ -39,6 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -47,10 +58,11 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --generate-notes
 
-  build:
+  package:
     needs: [release-please, tagged]
     if: >-
       always() &&
@@ -69,16 +81,61 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
+      - name: Version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            base=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "win-desktop-swipe") | .version')
+            echo "VERSION=$base-dryrun.${{ github.run_number }}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=${{ needs.release-please.outputs.version || needs.tagged.outputs.version }}" >> "$GITHUB_ENV"
+          fi
+
       # A release build has no console window (windows_subsystem in src/win-desktop-swipe).
-      - run: cargo build --release -p win-desktop-swipe
+      - name: Build
+        run: |
+          cargo build --release -p win-desktop-swipe
+          mkdir -p publish
+          cp target/release/win-desktop-swipe.exe publish/
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Install vpk
+        run: dotnet tool install -g vpk --version "$VPK_VERSION"
+
+      # Delta packages are made against the previous release's full package, so fetch it first.
+      # The newest release is the one just created, still empty, so this looks for the newest
+      # published release other than it.
+      - name: Fetch the previous release
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p Releases
+          prev=$(gh release list --exclude-drafts --json tagName --jq '.[].tagName' | grep -vxF "$TAG" | head -n 1 || true)
+          if [ -z "$prev" ]; then
+            echo "First release: no delta packages."
+          elif gh release view "$prev" --json assets --jq '.assets[].name' | grep -qE "^${PACK_ID}-.+-${CHANNEL}-full\.nupkg$"; then
+            echo "Previous release: $prev"
+            gh release download "$prev" -D Releases -p "releases.$CHANNEL.json" -p "${PACK_ID}-*-$CHANNEL-full.nupkg"
+          else
+            echo "$prev has no $PACK_ID $CHANNEL package: no delta packages."
+          fi
+
+      - name: Pack
+        run: |
+          vpk pack -u "$PACK_ID" --packTitle "Windows Desktop Swipe" -v "$VERSION" \
+            -i src/win-desktop-swipe/icons/app.ico -p publish -e win-desktop-swipe.exe \
+            -c "$CHANNEL" -o Releases
 
       - name: Attach to the release
         if: github.event_name == 'push'
-        run: gh release upload "$TAG" target/release/win-desktop-swipe.exe --clobber
+        run: |
+          vpk upload github --repoUrl "${{ github.server_url }}/${{ github.repository }}" \
+            --token "$GH_TOKEN" -c "$CHANNEL" -o Releases --merge --tag "$TAG"
 
-      - name: Keep the dry run's exe
+      - name: Keep the dry run's packages
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: win-desktop-swipe
-          path: target/release/win-desktop-swipe.exe
+          name: packages-${{ env.CHANNEL }}
+          path: Releases/

@@ -41,6 +41,8 @@ pub(crate) struct Shared {
     pub settings: Mutex<Settings>,
     finger_gain: AtomicU64,
     pass_clicks: AtomicBool,
+    /// The trigger is held: a swipe or a click is under way.
+    pub armed: AtomicBool,
     pub events: Box<dyn Fn(Event) + Send + Sync>,
 }
 
@@ -80,6 +82,7 @@ impl Engine {
             settings: Mutex::new(settings.clone()),
             finger_gain: AtomicU64::new(settings.speed.to_bits()),
             pass_clicks: AtomicBool::new(true),
+            armed: AtomicBool::new(false),
             events: Box::new(on_event),
         });
 
@@ -153,6 +156,11 @@ impl Engine {
         self.shared.pass_clicks.store(on, Ordering::Relaxed);
     }
 
+    /// Whether the trigger is held right now, so a restart would cut a swipe short.
+    pub fn is_swiping(&self) -> bool {
+        self.shared.armed.load(Ordering::Relaxed)
+    }
+
     /// Leaves Explorer patched when the engine stops, instead of putting its code back.
     pub fn keep_patches_on_quit(&self) {
         self.patch.0.lock().unwrap().keep_on_quit = true;
@@ -222,12 +230,19 @@ fn run_patcher(shared: &Shared, patch: &(Mutex<PatchControl>, Condvar)) {
             Err(e) => (Status::Failed(e), speed),
         };
         shared.finger_gain.store(finger.to_bits(), Ordering::Relaxed);
-        let failed = matches!(status, Status::Failed(_));
+        // A running Explorer is checked every 3s, to patch a restarted one quickly. Right after
+        // sign-in Explorer may not be up yet, and the network may not be either, so those
+        // failures are retried soon; any other failure waits 30s, since each try reads the 10MB
+        // DLL again.
+        let wait = match &status {
+            Status::Failed(e) if e.starts_with("Explorer isn't running") => 2,
+            Status::Failed(e) if e.starts_with("no Explorer process") => 2,
+            Status::Failed(e) if e.starts_with("couldn't download symbols") => 10,
+            Status::Failed(_) => 30,
+            _ => 3,
+        };
+        let wait = Duration::from_secs(wait);
         report(status);
-
-        // A failure is retried every 30s, since each try reads the 10MB DLL again; a running
-        // Explorer is checked every 3s, to patch a restarted one quickly.
-        let wait = Duration::from_secs(if failed { 30 } else { 3 });
         let mut c = lock.lock().unwrap();
         if !c.poke && !c.quit {
             c = wake.wait_timeout(c, wait).unwrap().0;

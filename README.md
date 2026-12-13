@@ -47,16 +47,22 @@ Windows Desktop Swipe patches Explorer in memory to fix it:
 - **Speed.**
   One fader sets how far the desktops move for the same mouse movement.
 - **Start with Windows.**
-  It lives in the notification area; closing the window keeps it running.
+  It starts right as you sign in, through a Task Scheduler logon task rather than the Run key Windows holds back, and lives in the notification area; closing the window keeps it running.
+- **Updates itself.**
+  It looks for a new release now and then and downloads it in the background.
+  With the window closed, it installs the update and restarts in the tray in about a second; with the window open, the window offers Restart to update.
 
 ## How to install it
 
 Windows Desktop Swipe runs on Windows 11 (x64).
 
-1. Download `win-desktop-swipe.exe` from the [latest release](https://github.com/xiprox/win-desktop-swipe/releases/latest).
+1. Download `win-desktop-swipe-win-x64-Setup.exe` from the [latest release](https://github.com/xiprox/win-desktop-swipe/releases/latest).
 2. Run it.
    It isn't signed, so the first time, Windows SmartScreen stops it: click "More info", then "Run anyway".
+   It installs into your user folder, without asking for administrator rights, and adds a Start menu shortcut.
 3. Click Record, and press the button or key you want to hold.
+
+To uninstall it, use Settings > Apps > Installed apps.
 
 ## Good to know
 

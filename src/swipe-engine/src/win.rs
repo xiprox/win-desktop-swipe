@@ -3,7 +3,8 @@
 use windows::Win32::Media::timeBeginPeriod;
 use windows::Win32::System::Registry::{HKEY, RRF_RT_REG_BINARY, RegGetValueW};
 use windows::Win32::System::Threading::{
-    GetCurrentProcess, GetCurrentThread, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+    ABOVE_NORMAL_PRIORITY_CLASS, GetCurrentProcess, GetCurrentThread, SetPriorityClass,
+    PROCESS_POWER_THROTTLING_CURRENT_VERSION,
     PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION,
     PROCESS_POWER_THROTTLING_STATE, ProcessPowerThrottling, SetProcessInformation,
     SetThreadPriority, THREAD_PRIORITY_ABOVE_NORMAL,
@@ -35,6 +36,9 @@ pub fn opt_out_of_throttling() {
             size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
         );
         timeBeginPeriod(1);
+        // The mouse hook runs on this process's threads, so a busy PC, as right after sign-in,
+        // shouldn't keep it waiting; the process mostly sleeps, so this costs others nothing.
+        let _ = SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
     }
 }
 

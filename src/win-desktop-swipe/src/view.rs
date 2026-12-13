@@ -13,6 +13,7 @@ use swipe_engine::{APP_NAME, Status};
 
 use crate::Model;
 use crate::theme::*;
+use crate::updates::{Install, State as UpdateState};
 
 pub const WINDOW_W: f32 = 420.0;
 pub const WINDOW_H: f32 = 462.0;
@@ -32,6 +33,8 @@ impl SettingsView {
     pub fn new(model: Entity<Model>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         set_border_color(window);
         cx.observe(&model, |_, _, cx| cx.notify()).detach();
+        let updates = model.read(cx).updates.clone();
+        cx.observe(&updates, |_, _, cx| cx.notify()).detach();
         // A pending Record would catch the next press anywhere, so it ends when the window loses
         // focus.
         cx.observe_window_activation(window, |this, window, cx| {
@@ -296,7 +299,64 @@ impl Render for SettingsView {
                     .child(option("Start with Windows", "Waits in the notification area", start)),
             )
             .child(rule())
-            .child(section().py(px(14.)).child(status_line(status.as_ref())))
+            .child(
+                section()
+                    .py(px(14.))
+                    .flex_row()
+                    .items_start()
+                    .justify_between()
+                    .gap(px(12.))
+                    .child(div().flex_1().min_w(px(0.)).child(status_line(status.as_ref())))
+                    .child(self.update_control(cx)),
+            )
+    }
+}
+
+impl SettingsView {
+    /// The footer's right side: the version, which looks for an update when clicked; progress
+    /// while one is looked for or downloads; and an orange Restart to update once one is ready.
+    fn update_control(&self, cx: &mut Context<Self>) -> AnyElement {
+        let updates = self.model.read(cx).updates.clone();
+        let (state, version, can_check) = {
+            let u = updates.read(cx);
+            (u.state.clone(), u.version.clone(), u.can_check())
+        };
+        let label = crate::update_label(&state, &version);
+        if matches!(state, UpdateState::Ready(_)) {
+            return div()
+                .id("update")
+                .h(px(24.))
+                .px(px(10.))
+                .flex()
+                .items_center()
+                .gap(px(7.))
+                .flex_none()
+                .rounded(px(4.))
+                .border_1()
+                .border_color(rgb(SIGNAL))
+                .text_size(px(12.))
+                .text_color(rgb(SIGNAL_TEXT))
+                .cursor_pointer()
+                .hover(|s| s.bg(rgba(0xFF5A1F1F)))
+                .on_click(move |_, _, cx| {
+                    updates.update(cx, |u, cx| u.install(Install::Restart, cx));
+                })
+                .child(dot())
+                .child(label)
+                .into_any_element();
+        }
+        div()
+            .id("version")
+            .flex_none()
+            .text_size(px(12.))
+            .text_color(rgb(MUTED))
+            .when(can_check, |d| {
+                d.cursor_pointer()
+                    .hover(|s| s.text_color(rgb(TEXT)))
+                    .on_click(move |_, _, cx| updates.update(cx, |u, cx| u.check(cx)))
+            })
+            .child(label)
+            .into_any_element()
     }
 }
 
