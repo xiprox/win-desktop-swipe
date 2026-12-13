@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/xiprox/win-desktop-swipe/compare/v0.1.0...v0.2.0) (2026-12-13)
+
+
+### Features
+
+* rename the app to Windows Desktop Swipe ([d7d84eb](https://github.com/xiprox/win-desktop-swipe/commit/d7d84ebf2fa8918f81132bebf6f1e70cb2ec2904))
+* start right after sign-in, at a higher priority ([ff50f0b](https://github.com/xiprox/win-desktop-swipe/commit/ff50f0baf341293078a57c855a61916d7bfa66ae))
+* update itself from GitHub releases through Velopack ([ff50f0b](https://github.com/xiprox/win-desktop-swipe/commit/ff50f0baf341293078a57c855a61916d7bfa66ae))
+
 ## 0.1.0 (2026-12-12)
 
 
